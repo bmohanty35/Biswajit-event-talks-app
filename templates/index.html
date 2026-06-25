@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A premium BigQuery Release Notes dashboard. Stay up to date with the latest features, announcements, and issues in Google Cloud BigQuery and easily share updates.">
+    <title>BigQuery Release Notes Explorer & Share</title>
+    
+    <!-- Google Fonts & Material Symbols -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Background glow elements -->
+    <div class="ambient-glow bg-glow-1"></div>
+    <div class="ambient-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="material-symbols-outlined logo-icon">database</span>
+                <div class="title-meta">
+                    <h1>BigQuery Release Notes</h1>
+                    <p class="subtitle">Explore, search, and tweet official updates from Google Cloud</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <!-- Theme Toggle -->
+                <button id="themeToggleBtn" class="action-btn icon-btn" title="Toggle theme" aria-label="Toggle theme">
+                    <span class="material-symbols-outlined">light_mode</span>
+                </button>
+                
+                <!-- Refresh Button -->
+                <button id="refreshBtn" class="action-btn primary-btn">
+                    <span id="refreshIcon" class="material-symbols-outlined btn-icon">refresh</span>
+                    <span id="refreshText">Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Search & Filter Control Bar -->
+        <section class="controls-bar" aria-label="Filters and Search">
+            <!-- Search Input -->
+            <div class="search-wrapper">
+                <span class="material-symbols-outlined search-icon">search</span>
+                <input type="text" id="searchInput" placeholder="Search updates (e.g. BQML, Gemini, pipelines)..." aria-label="Search release notes">
+                <button id="clearSearchBtn" class="clear-btn" aria-label="Clear search" style="display: none;">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <!-- Categories / Filter Chips -->
+            <div class="filters-container">
+                <span class="filter-label">Filter by type:</span>
+                <div class="filter-chips" id="filterChips">
+                    <button class="chip active" data-filter="all">All</button>
+                    <button class="chip" data-filter="Feature"><span class="chip-dot feature-dot"></span>Feature</button>
+                    <button class="chip" data-filter="Announcement"><span class="chip-dot announcement-dot"></span>Announcement</button>
+                    <button class="chip" data-filter="Issue"><span class="chip-dot issue-dot"></span>Issue</button>
+                    <button class="chip" data-filter="Deprecation"><span class="chip-dot deprecation-dot"></span>Deprecation</button>
+                    <button class="chip" data-filter="Update"><span class="chip-dot update-dot"></span>Other</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Status Message / Alert Bar -->
+        <div id="statusAlert" class="status-alert" style="display: none;">
+            <span class="material-symbols-outlined alert-icon">info</span>
+            <span id="statusAlertMsg">Failed to fetch fresh updates. Displaying cached release notes.</span>
+            <button id="closeAlertBtn" class="close-alert-btn" aria-label="Close alert">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Main Feed Container -->
+        <main class="feed-main">
+            <!-- Loading Skeletons (rendered via JS if loading) -->
+            <div id="skeletonLoader" class="skeleton-container" style="display: none;">
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <span class="material-symbols-outlined empty-icon">find_in_page</span>
+                <h3>No Release Notes Found</h3>
+                <p>We couldn't find any updates matching your search query or selected filters. Try adjusting your criteria.</p>
+                <button id="resetFiltersBtn" class="text-btn">Reset All Filters</button>
+            </div>
+
+            <!-- Release Notes Grid -->
+            <div id="notesGrid" class="notes-grid">
+                <!-- Dynamically populated via JavaScript -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer-bar">
+            <p>&copy; 2026 BigQuery Release Notes Explorer. All feeds fetched directly from Google Cloud Platform.</p>
+            <p>Designed with vanilla HTML, CSS, & JS.</p>
+        </footer>
+    </div>
+
+    <!-- Share/Tweet Modal -->
+    <div id="tweetModal" class="modal-overlay" aria-hidden="true" style="display: none;">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <header class="modal-header">
+                <div class="modal-title-wrapper">
+                    <span class="material-symbols-outlined modal-icon">share</span>
+                    <h2 id="modalTitle">Share Update on X / Twitter</h2>
+                </div>
+                <button id="closeModalBtn" class="close-modal-btn" aria-label="Close modal">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </header>
+            
+            <main class="modal-body">
+                <!-- Preview Card -->
+                <div class="update-preview-box">
+                    <div class="preview-header">
+                        <span id="previewTypeBadge" class="type-badge">Feature</span>
+                        <span id="previewDate" class="preview-date">June 23, 2026</span>
+                    </div>
+                    <div id="previewContent" class="preview-text-content">
+                        <!-- Short snippet of content -->
+                    </div>
+                </div>
+
+                <!-- Editor -->
+                <div class="tweet-editor-wrapper">
+                    <label for="tweetTextarea" class="editor-label">Compose Tweet</label>
+                    <textarea id="tweetTextarea" rows="6" placeholder="What's happening? Customize your tweet..." maxlength="280"></textarea>
+                    <div class="editor-footer">
+                        <span class="help-text">Links are shortened automatically by X / Twitter</span>
+                        <span id="charCounter" class="char-counter">0 / 280</span>
+                    </div>
+                </div>
+            </main>
+            
+            <footer class="modal-footer">
+                <button id="cancelTweetBtn" class="action-btn secondary-btn">Cancel</button>
+                <button id="publishTweetBtn" class="action-btn twitter-btn">
+                    <svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                    </svg>
+                    <span>Post on X</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
